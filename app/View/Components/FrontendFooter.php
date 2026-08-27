@@ -11,9 +11,6 @@ class FrontendFooter extends Component
 {
     public SiteSetting $siteSetting;
 
-    /**
-     * Create a new component instance.
-     */
     public function __construct()
     {
         $this->siteSetting = SiteSetting::current();
