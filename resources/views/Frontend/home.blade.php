@@ -203,37 +203,140 @@
                 <h2 class="font-display text-3xl font-bold text-brand-ink sm:text-4xl">Loved By Our Community</h2>
             </div>
 
-            <div class="mt-14 grid gap-8 md:grid-cols-3">
-                @php
-                    // No testimonials table exists yet — still static. Say the word and I'll add one.
-                    $testimonials = [
-                        ['name' => 'Anjali R.', 'role' => 'Zumba Member', 'text' => 'The energy in every Zumba class is unmatched. I look forward to it all week and I\'ve never felt fitter.'],
-                        ['name' => 'Bikash T.', 'role' => 'Yoga Member', 'text' => 'The instructors take real time to correct your form. My flexibility and sleep have both improved so much.'],
-                        ['name' => 'Sarina M.', 'role' => 'Member since 2023', 'text' => 'A welcoming studio that never feels intimidating. It genuinely feels like a second home now.'],
-                    ];
-                @endphp
-                @foreach ($testimonials as $t)
-                    <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-black/5" data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
-                        <div class="flex gap-1 text-brand-wine">
-                            @for ($i = 0; $i < 5; $i++)
-                                <svg class="h-4 w-4 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
-                            @endfor
+            @if ($reviews->isNotEmpty())
+                <div class="mt-14 grid gap-8 md:grid-cols-3">
+                    @foreach ($reviews as $review)
+                        <div class="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-black/5" data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
+                            <div class="flex gap-1 text-brand-wine">
+                                @for ($i = 1; $i <= 5; $i++)
+                                    <svg class="h-4 w-4 {{ $i <= $review->rating ? 'fill-current' : 'fill-brand-ink/10' }}" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+                                @endfor
+                            </div>
+                            <p class="mt-4 text-sm leading-relaxed text-brand-ink/75">&ldquo;{{ $review->review }}&rdquo;</p>
+                            <div class="mt-6 flex items-center gap-3">
+                                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-teal-light font-display text-sm font-bold text-brand-teal">
+                                    {{ substr($review->name, 0, 1) }}
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-brand-ink">{{ $review->name }}</p>
+                                    @if ($review->role)
+                                        <p class="text-xs text-brand-ink/55">{{ $review->role }}</p>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
-                        <p class="mt-4 text-sm leading-relaxed text-brand-ink/75">&ldquo;{{ $t['text'] }}&rdquo;</p>
-                        <div class="mt-6 flex items-center gap-3">
-                            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-teal-light font-display text-sm font-bold text-brand-teal">
-                                {{ substr($t['name'], 0, 1) }}
-                            </div>
-                            <div>
-                                <p class="text-sm font-semibold text-brand-ink">{{ $t['name'] }}</p>
-                                <p class="text-xs text-brand-ink/55">{{ $t['role'] }}</p>
-                            </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="mt-14 text-center text-sm text-brand-ink/50">No reviews yet — be the first to share your experience below.</p>
+            @endif
+
+            {{-- WRITE A REVIEW --}}
+            <div class="mx-auto mt-14 max-w-xl rounded-2xl bg-white p-8 shadow-sm ring-1 ring-black/5" data-aos="fade-up">
+                <h3 class="font-display text-xl font-bold text-brand-ink">Share Your Experience</h3>
+                <p class="mt-2 text-sm text-brand-ink/60">Your review will appear here once approved by our team.</p>
+
+                @if (session('review_success'))
+                    <div class="mt-5 rounded-xl bg-brand-teal-light px-4 py-3 text-sm font-medium text-brand-teal">
+                        {{ session('review_success') }}
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('review.submit') }}" class="mt-6 space-y-5">
+                    @csrf
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Your Name</label>
+                            <input type="text" name="name" value="{{ old('name') }}" placeholder="Your name"
+                                class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
+                            @error('name')
+                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Role / Membership <span class="font-normal text-brand-ink/40">(optional)</span></label>
+                            <input type="text" name="role" value="{{ old('role') }}" placeholder="e.g. Yoga Member"
+                                class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
+                            @error('role')
+                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
                     </div>
-                @endforeach
+
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Email <span class="font-normal text-brand-ink/40">(optional, not shown publicly)</span></label>
+                        <input type="email" name="email" value="{{ old('email') }}" placeholder="you@example.com"
+                            class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
+                        @error('email')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Your Rating</label>
+                        <div id="ratingStars" class="flex items-center gap-1">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <label class="cursor-pointer" data-star="{{ $i }}">
+                                    <input type="radio" name="rating" value="{{ $i }}" class="hidden"
+                                        {{ old('rating', 5) == $i ? 'checked' : '' }}>
+                                    <svg class="star-icon h-7 w-7 text-brand-ink/15 transition" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
+                                    </svg>
+                                </label>
+                            @endfor
+                        </div>
+                        @error('rating')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Your Review</label>
+                        <textarea name="review" rows="4" placeholder="Tell us about your experience at Elite Fitness Studio"
+                            class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">{{ old('review') }}</textarea>
+                        @error('review')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="btn-primary w-full">Submit Review</button>
+                </form>
             </div>
         </div>
     </section>
+
+    <script>
+        (function () {
+            const wrap = document.getElementById('ratingStars');
+            if (!wrap) return;
+
+            const labels = Array.from(wrap.querySelectorAll('label[data-star]'));
+
+            function paint(value) {
+                labels.forEach((label) => {
+                    const icon = label.querySelector('.star-icon');
+                    const filled = parseInt(label.dataset.star, 10) <= value;
+                    icon.classList.toggle('text-brand-wine', filled);
+                    icon.classList.toggle('text-brand-ink/15', !filled);
+                });
+            }
+
+            labels.forEach((label) => {
+                const input = label.querySelector('input');
+                label.addEventListener('mouseenter', () => paint(parseInt(label.dataset.star, 10)));
+                label.addEventListener('click', () => paint(parseInt(label.dataset.star, 10)));
+                input.addEventListener('change', () => paint(parseInt(input.value, 10)));
+            });
+
+            wrap.addEventListener('mouseleave', () => {
+                const checked = wrap.querySelector('input:checked');
+                paint(checked ? parseInt(checked.value, 10) : 0);
+            });
+
+            const initiallyChecked = wrap.querySelector('input:checked');
+            paint(initiallyChecked ? parseInt(initiallyChecked.value, 10) : 5);
+        })();
+    </script>
 
     {{-- CTA --}}
     <section class="py-20">

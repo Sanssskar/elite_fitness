@@ -89,28 +89,56 @@
             {{-- CONTACT INFO CARDS --}}
             <div class="mt-14 grid gap-6 sm:grid-cols-3">
                 @php
-                    // No settings table exists for this yet — still static. Say the word and I'll add one.
-$infoCards = [
-    ['title' => 'Visit the Studio', 'lines' => ['123 Wellness Avenue', 'Dharan, Koshi, Nepal']],
-    ['title' => 'Call or Email', 'lines' => ['+977 000-000000', 'hello@elitefitnessstudio.com']],
-    ['title' => 'Studio Hours', 'lines' => ['Mon – Sat: 6:00 AM – 8:00 PM', 'Sunday: Closed']],
+                    $hoursLines = [];
+                    if ($siteSetting->days_label || ($siteSetting->opening_time && $siteSetting->closing_time)) {
+                        $hoursLines[] = trim(
+                            ($siteSetting->days_label ? $siteSetting->days_label . ': ' : '') .
+                            ($siteSetting->opening_time && $siteSetting->closing_time
+                                ? $siteSetting->opening_time->format('g:i A') . ' – ' . $siteSetting->closing_time->format('g:i A')
+                                : '')
+                        );
+                    }
+                    if ($siteSetting->closed_note) {
+                        $hoursLines[] = $siteSetting->closed_note;
+                    }
+
+                    $infoCards = [
+                        [
+                            'title' => 'Visit the Studio',
+                            'icon' => 'M12 21c-4.97-3.29-8-6.6-8-10.2A5.8 5.8 0 0 1 12 6a5.8 5.8 0 0 1 8 4.8c0 3.6-3.03 6.91-8 10.2z',
+                            'lines' => array_filter([$siteSetting->address]),
+                        ],
+                        [
+                            'title' => 'Call or Email',
+                            'icon' => 'M2.25 6.75c0 8.284 6.716 15 15 15h1.5a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106a1.125 1.125 0 0 0-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97a1.125 1.125 0 0 0 .417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z',
+                            'lines' => array_merge(
+                                $siteSetting->phones->pluck('phone_number')->all(),
+                                $siteSetting->emails->pluck('email')->all(),
+                            ),
+                        ],
+                        [
+                            'title' => 'Studio Hours',
+                            'icon' => 'M12 6v6l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+                            'lines' => $hoursLines,
+                        ],
                     ];
                 @endphp
                 @foreach ($infoCards as $card)
-                    <div class="rounded-2xl bg-white p-7 shadow-sm ring-1 ring-black/5" data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
-                        <div
-                            class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-wine/10 text-brand-wine">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M12 21c-4.97-3.29-8-6.6-8-10.2A5.8 5.8 0 0 1 12 6a5.8 5.8 0 0 1 8 4.8c0 3.6-3.03 6.91-8 10.2z" />
-                            </svg>
+                    @if (!empty($card['lines']))
+                        <div class="rounded-2xl bg-white p-7 shadow-sm ring-1 ring-black/5" data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
+                            <div
+                                class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-wine/10 text-brand-wine">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $card['icon'] }}" />
+                                </svg>
+                            </div>
+                            <h3 class="mt-4 font-display text-base font-bold text-brand-ink">{{ $card['title'] }}</h3>
+                            @foreach ($card['lines'] as $line)
+                                <p class="mt-1 text-sm text-brand-ink/65">{{ trim($line) }}</p>
+                            @endforeach
                         </div>
-                        <h3 class="mt-4 font-display text-base font-bold text-brand-ink">{{ $card['title'] }}</h3>
-                        @foreach ($card['lines'] as $line)
-                            <p class="mt-1 text-sm text-brand-ink/65">{{ $line }}</p>
-                        @endforeach
-                    </div>
+                    @endif
                 @endforeach
             </div>
 

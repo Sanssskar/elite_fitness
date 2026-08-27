@@ -10,3 +10,4 @@ Route::get('/instructor', [PageController::class, 'instructor'])->name('instruct
 Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::post('/contact', [PageController::class, 'submitContact'])->name('contact.submit');
+Route::post('/review', [PageController::class, 'submitReview'])->name('review.submit');

@@ -8,7 +8,9 @@ use App\Models\Gallery;
 use App\Models\HeroSlide;
 use App\Models\Instructor;
 use App\Models\PricingPlan;
+use App\Models\Review;
 use App\Models\Service;
+use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,7 +33,12 @@ class PageController extends Controller
             ->orderBy('sort_order')
             ->first();
 
-        return view('Frontend.home', compact('heroSlides', 'services', 'leadInstructor'));
+        $reviews = Review::approved()
+            ->latest()
+            ->take(6)
+            ->get();
+
+        return view('Frontend.home', compact('heroSlides', 'services', 'leadInstructor', 'reviews'));
     }
 
     public function about(): View
@@ -89,7 +96,9 @@ class PageController extends Controller
 
     public function contact(): View
     {
-        return view('Frontend.contact');
+        $siteSetting = SiteSetting::current();
+
+        return view('Frontend.contact', compact('siteSetting'));
     }
 
     public function submitContact(Request $request): RedirectResponse
@@ -107,5 +116,25 @@ class PageController extends Controller
         return redirect()
             ->route('contact')
             ->with('success', 'Thanks for reaching out! We\'ll get back to you soon.');
+    }
+
+    public function submitReview(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'role' => ['nullable', 'string', 'max:255'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'review' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $validated['status'] = 'pending';
+
+        Review::create($validated);
+
+        SudamSweetAlert::toast('success', 'Review Submitted Sucessfully!');
+        return redirect()
+            ->route('home')
+            ->with('review_success', 'Thanks for your review! It\'ll appear on the site once approved by our team.');
     }
 }
