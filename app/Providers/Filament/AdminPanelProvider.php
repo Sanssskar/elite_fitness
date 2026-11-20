@@ -29,7 +29,6 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName("Elite Fitness Studio")
             ->login()
-            ->registration()
             ->colors([
                 'primary' => Color::Amber,
             ])

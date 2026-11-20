@@ -22,10 +22,21 @@
 
                     <form method="POST" action="{{ route('contact.submit') }}" class="mt-6 space-y-5">
                         @csrf
+
+                        {{-- Spam protection: honeypot (hidden from real users) --}}
+                        <div style="position:absolute; left:-9999px;" aria-hidden="true">
+                            <label for="website">Website</label>
+                            <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
+                        </div>
+
+                        {{-- Spam protection: time-trap token --}}
+                        <input type="hidden" name="form_token" value="{{ $formToken }}">
+
                         <div class="grid gap-5 sm:grid-cols-2">
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Full Name</label>
-                                <input type="text" name="name" value="{{ old('name') }}" placeholder="Your name"
+                                <input type="text" name="name" value="{{ old('name') }}" placeholder="Your name" required minlength="2" maxlength="100"
+                                    pattern="^[\p{L}\p{M}][\p{L}\p{M}\s.'’\-]*$" title="Letters only — no numbers" autocomplete="name"
                                     class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
                                 @error('name')
                                     <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -33,7 +44,8 @@
                             </div>
                             <div>
                                 <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Phone</label>
-                                <input type="text" name="phone" value="{{ old('phone') }}"
+                                <input type="tel" name="phone" value="{{ old('phone') }}" required maxlength="20" inputmode="tel"
+                                    pattern="^\+?[0-9\s\-\(\)]+$" title="Digits only (7–15 digits)" autocomplete="tel"
                                     placeholder="Your phone number"
                                     class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
                                 @error('phone')
@@ -43,7 +55,7 @@
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Email</label>
-                            <input type="email" name="email" value="{{ old('email') }}"
+                            <input type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email"
                                 placeholder="you@example.com"
                                 class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
                             @error('email')
@@ -52,7 +64,7 @@
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Interested In</label>
-                            <select name="interested_in"
+                            <select name="interested_in" required
                                 class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
                                 <option value="" disabled {{ old('interested_in') ? '' : 'selected' }}>Select an
                                     option</option>
@@ -68,7 +80,7 @@
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Message</label>
-                            <textarea name="message" rows="4" placeholder="Tell us a bit about what you're looking for"
+                            <textarea name="message" rows="4" required minlength="10" maxlength="2000" placeholder="Tell us a bit about what you're looking for"
                                 class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">{{ old('message') }}</textarea>
                             @error('message')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
