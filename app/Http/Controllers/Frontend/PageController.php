@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ContactMessageReceived;
 use App\Models\Contact;
 use App\Models\Gallery;
 use App\Models\HeroSlide;
@@ -16,6 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Sudam\SudamSweetAlert\Facades\SudamSweetAlert;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use App\Http\Requests\ContactRequest;
 use App\Http\Requests\ReviewRequest;
 use App\Support\SpamGuard;
@@ -123,7 +126,9 @@ class PageController extends Controller
             return $this->contactSuccess();
         }
 
-        Contact::create($validated);
+        $contact = Contact::create($validated);
+
+        $this->notifyAdmin($contact);
 
         return $this->contactSuccess();
     }
@@ -146,6 +151,25 @@ class PageController extends Controller
         Review::create($validated);
 
         return $this->reviewSuccess();
+    }
+
+    /**
+     * Email the admin about a new contact message. A mail failure must never
+     * break the visitor's submission — the message is already saved in the DB.
+     */
+    private function notifyAdmin(Contact $contact): void
+    {
+        $adminEmail = "shresthasanskar95@gmail.com";
+
+        if (! $adminEmail) {
+            return;
+        }
+
+        try {
+            Mail::to($adminEmail)->send(new ContactMessageReceived($contact));
+        } catch (\Throwable $e) {
+            Log::error('Contact mail failed: ' . $e->getMessage(), ['contact_id' => $contact->id]);
+        }
     }
 
     private function contactSuccess(): RedirectResponse
