@@ -22,20 +22,28 @@
             [
                 'title' => 'Visit the Studio',
                 'icon' => 'M12 21c-4.97-3.29-8-6.6-8-10.2A5.8 5.8 0 0 1 12 6a5.8 5.8 0 0 1 8 4.8c0 3.6-3.03 6.91-8 10.2z',
-                'lines' => array_filter([$siteSetting->address]),
+                'lines' => $siteSetting->address ? [['text' => $siteSetting->address, 'href' => null]] : [],
             ],
             [
-                'title' => 'Call or Email',
+                'title' => 'Call Us',
                 'icon' => 'M2.25 6.75c0 8.284 6.716 15 15 15h1.5a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106a1.125 1.125 0 0 0-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97a1.125 1.125 0 0 0 .417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z',
-                'lines' => array_merge(
-                    $siteSetting->phones->pluck('phone_number')->all(),
-                    $siteSetting->emails->pluck('email')->all(),
-                ),
+                'lines' => $siteSetting->phones->map(fn ($phone) => [
+                    'text' => $phone->phone_number,
+                    'href' => 'tel:' . preg_replace('/[^0-9+]/', '', $phone->phone_number),
+                ])->all(),
+            ],
+            [
+                'title' => 'Email Us',
+                'icon' => 'M3 6h18v12H3zM3 7l9 6 9-6',
+                'lines' => $siteSetting->emails->map(fn ($email) => [
+                    'text' => $email->email,
+                    'href' => 'mailto:' . $email->email,
+                ])->all(),
             ],
             [
                 'title' => 'Studio Hours',
                 'icon' => 'M12 6v6l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
-                'lines' => $hoursLines,
+                'lines' => array_map(fn ($line) => ['text' => $line, 'href' => null], $hoursLines),
             ],
         ], fn ($card) => !empty($card['lines']));
 
@@ -45,7 +53,7 @@
 
     <section class="py-20">
         <div class="container">
-            <div class="mx-auto grid max-w-6xl gap-8 {{ $infoCards ? 'lg:grid-cols-3' : 'lg:max-w-3xl' }}">
+            <div class="grid gap-8 {{ $infoCards ? 'lg:grid-cols-3' : 'lg:max-w-3xl' }}">
 
                 {{-- Form (submits to the contacts table) --}}
                 <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-black/5 sm:p-10 {{ $infoCards ? 'lg:col-span-2' : '' }}"
@@ -138,11 +146,29 @@
                                 <div class="min-w-0">
                                     <h3 class="font-display text-base font-bold text-brand-ink">{{ $card['title'] }}</h3>
                                     @foreach ($card['lines'] as $line)
-                                        <p class="mt-1 break-words text-sm text-brand-ink/65">{{ trim($line) }}</p>
+                                        @if ($line['href'])
+                                            <a href="{{ $line['href'] }}" class="mt-1 block break-words text-sm text-brand-ink/65 transition hover:text-brand-wine">{{ $line['text'] }}</a>
+                                        @else
+                                            <p class="mt-1 break-words text-sm text-brand-ink/65">{{ $line['text'] }}</p>
+                                        @endif
                                     @endforeach
                                 </div>
                             </div>
                         @endforeach
+
+                        @if ($siteSetting->socials->isNotEmpty())
+                            <div class="flex-1 rounded-2xl bg-brand-teal-dark p-6 text-white">
+                                <h3 class="font-display text-base font-bold">Follow Us</h3>
+                                <div class="mt-4 flex flex-wrap gap-3">
+                                    @foreach ($siteSetting->socials as $social)
+                                        <a href="{{ $social->url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ucfirst($social->platform) }}"
+                                            class="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition hover:bg-brand-wine">
+                                            <x-social-icon :platform="$social->platform" />
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
                     </aside>
                 @endif
 
