@@ -13,6 +13,7 @@ class SiteSetting extends Model
         'opening_time',
         'closing_time',
         'closed_note',
+        'payment_qr',
     ];
 
     protected $casts = [

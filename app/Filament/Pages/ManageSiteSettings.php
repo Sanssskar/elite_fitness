@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
 use BackedEnum;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -46,6 +47,7 @@ class ManageSiteSettings extends Page implements HasForms
             'opening_time' => optional($settings->opening_time)->format('H:i'),
             'closing_time' => optional($settings->closing_time)->format('H:i'),
             'closed_note' => $settings->closed_note,
+            'payment_qr' => $settings->payment_qr,
             'phones' => $settings->phones
                 ->map(fn (\App\Models\SiteSettingPhone $phone) => ['phone_number' => $phone->phone_number])
                 ->toArray(),
@@ -126,6 +128,18 @@ class ManageSiteSettings extends Page implements HasForms
                     ])
                     ->columns(3),
 
+                Section::make('Payment QR')
+                    ->description('Shown on the payment page. Payment stays off until a QR is uploaded.')
+                    ->schema([
+                        FileUpload::make('payment_qr')
+                            ->label('QR image')
+                            ->image()
+                            ->disk('public')
+                            ->directory('payment-qr')
+                            ->visibility('public')
+                            ->maxSize(2048),
+                    ]),
+
                 Section::make('Social Links')
                     ->description('Facebook, Instagram, or any other profile links shown in the footer.')
                     ->schema([
@@ -175,6 +189,7 @@ class ManageSiteSettings extends Page implements HasForms
             'opening_time' => $state['opening_time'] ?? null,
             'closing_time' => $state['closing_time'] ?? null,
             'closed_note' => $state['closed_note'] ?? null,
+            'payment_qr' => $state['payment_qr'] ?? null,
         ]);
 
         $settings->phones()->delete();

@@ -73,7 +73,7 @@
                                     @endforeach
                                 </ul>
                             @endif
-                            <a href="{{ route('contact') }}" class="mt-8 block rounded-full py-3 text-center text-sm font-semibold transition {{ $plan->is_featured ? 'bg-white text-brand-wine hover:bg-brand-teal hover:text-white' : 'bg-brand-wine/10 text-brand-wine hover:bg-brand-wine hover:text-white' }}">
+                            <a href="{{ route('payment.create', $plan) }}" class="mt-8 block rounded-full py-3 text-center text-sm font-semibold transition {{ $plan->is_featured ? 'bg-white text-brand-wine hover:bg-brand-teal hover:text-white' : 'bg-brand-wine/10 text-brand-wine hover:bg-brand-wine hover:text-white' }}">
                                 Choose {{ $plan->name }}
                             </a>
                         </div>
