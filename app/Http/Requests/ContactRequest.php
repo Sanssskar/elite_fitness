@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Contact;
+use App\Rules\NepaliMobile;
 use App\Support\SpamGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,10 +20,14 @@ class ContactRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        // Strip spaces/dashes/brackets, then the +977 country code
+        $phone = preg_replace('/[\s\-().]+/', '', (string) SpamGuard::clean($this->input('phone')));
+        $phone = preg_replace('/^(\+977|00977|977(?=[0-9]{10}$))/', '', $phone);
+
         $this->merge([
             'name' => SpamGuard::clean($this->input('name')),
             'email' => strtolower(trim((string) $this->input('email'))),
-            'phone' => SpamGuard::clean($this->input('phone')),
+            'phone' => $phone,
             'message' => SpamGuard::clean($this->input('message')),
         ]);
     }
@@ -38,14 +43,12 @@ class ContactRequest extends FormRequest
             ],
             'email' => ['required', 'email:rfc,dns', 'max:255'],
             'phone' => [
-                'required', 'string', 'max:20',
-                'regex:/^\+?[0-9\s\-()]+$/',
-                function ($attribute, $value, $fail) {
-                    $digits = strlen(preg_replace('/\D/', '', (string) $value));
-                    if ($digits < 7 || $digits > 15) {
-                        $fail('Please enter a valid phone number (7–15 digits).');
-                    }
-                },
+                'bail', 'required', 'string',
+                new NepaliMobile,
+                // One message per number every 7 days
+                Rule::unique('contacts', 'phone')->where(
+                    fn ($query) => $query->where('created_at', '>=', now()->subDays(7))
+                ),
             ],
             'interested_in' => ['required', Rule::in(self::OPTIONS)],
             'message' => ['required', 'string', 'min:10', 'max:2000'],
@@ -57,7 +60,7 @@ class ContactRequest extends FormRequest
         return [
             'name.regex' => 'Name can only contain letters, spaces, dots, hyphens and apostrophes — no numbers.',
             'name.not_regex' => 'Please enter your real name.',
-            'phone.regex' => 'Phone can only contain digits, spaces, +, - and parentheses.',
+            'phone.unique' => 'We already have a message from this number. You can send another after 7 days.',
             'email.email' => 'Please enter a valid email address.',
             'interested_in.required' => 'Please choose what you are interested in.',
             'interested_in.in' => 'Please choose one of the listed options.',
