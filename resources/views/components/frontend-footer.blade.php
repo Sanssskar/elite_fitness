@@ -89,3 +89,24 @@
         </div>
     </div>
 </footer>
+
+{{-- Floating WhatsApp button: uses the WhatsApp social link, else the first phone number --}}
+@php
+    $whatsappUrl = $siteSetting->socials->first(fn ($social) => strtolower($social->platform) === 'whatsapp')?->url;
+
+    if (! $whatsappUrl && ($firstPhone = $siteSetting->phones->first())) {
+        $number = preg_replace('/\D/', '', $firstPhone->phone_number);
+        // wa.me needs the country code; 10-digit Nepali mobiles start with 9
+        if (strlen($number) === 10 && str_starts_with($number, '9')) {
+            $number = '977' . $number;
+        }
+        $whatsappUrl = 'https://wa.me/' . $number;
+    }
+@endphp
+
+@if ($whatsappUrl)
+    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
+        class="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal [&>svg]:h-7 [&>svg]:w-7">
+        <x-social-icon platform="whatsapp" />
+    </a>
+@endif

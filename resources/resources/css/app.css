@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+@import 'aos/dist/aos.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --color-brand-teal: #105F60;
+    --color-brand-teal-dark: #0B4849;
+    --color-brand-teal-light: #E8F2F1;
+
+    --color-brand-wine: #8E1C54;
+    --color-brand-wine-light: #9C2B6B;
+
+    --color-brand-slate: #3E5868;
+    --color-brand-ink: #1A1A1A;
+    --color-brand-cream: #FBF8F5;
+
+    --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+}
+
+body {
+    @apply font-sans text-brand-ink antialiased;
+}
+
+.font-display {
+    font-family: var(--font-serif);
+}
+
+.btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-wine px-7 py-3.5 text-sm font-semibold tracking-wide text-white transition hover:bg-brand-teal;
+}
+
+.section-eyebrow {
+    @apply mb-3 inline-block text-xs font-semibold uppercase tracking-[0.25em] text-brand-wine;
+}

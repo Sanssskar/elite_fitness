@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ContactMessageReceived;
 use App\Models\Contact;
 use App\Models\Gallery;
 use App\Models\HeroSlide;
@@ -15,6 +16,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Sudam\SudamSweetAlert\Facades\SudamSweetAlert;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Http\Requests\ContactRequest;
+use App\Http\Requests\ReviewRequest;
+use App\Support\SpamGuard;
 
 class PageController extends Controller
 {
@@ -38,7 +45,9 @@ class PageController extends Controller
             ->take(6)
             ->get();
 
-        return view('Frontend.home', compact('heroSlides', 'services', 'leadInstructor', 'reviews'));
+        $formToken = SpamGuard::makeToken();
+
+        return view('Frontend.home', compact('heroSlides', 'services', 'leadInstructor', 'reviews', 'formToken'));
     }
 
     public function about(): View
@@ -97,42 +106,85 @@ class PageController extends Controller
     public function contact(): View
     {
         $siteSetting = SiteSetting::current();
+        $formToken = SpamGuard::makeToken();
 
-        return view('Frontend.contact', compact('siteSetting'));
+        return view('Frontend.contact', compact('siteSetting', 'formToken'));
     }
 
-    public function submitContact(Request $request): RedirectResponse
+    public function submitContact(ContactRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
-            'interested_in' => ['nullable', 'string', 'max:255'],
-            'message' => ['nullable', 'string', 'max:5000'],
-        ]);
+        // Honeypot + time trap: bots get a fake "success" and nothing is stored
+        if (SpamGuard::isBot($request)) {
+            return $this->contactSuccess();
+        }
 
-        Contact::create($validated);
-        SudamSweetAlert::toast('success', 'Form Submitted Sucessfully!');
-        return redirect()
-            ->route('contact')
-            ->with('success', 'Thanks for reaching out! We\'ll get back to you soon.');
+        $validated = $request->validated();
+
+        // Blocks double-clicks / simultaneous duplicate requests (DB check runs in ContactRequest)
+        $lock = 'contact:' . md5(mb_strtolower($validated['name']) . '|' . $validated['email']);
+        if (! Cache::add($lock, true, now()->addSeconds(30))) {
+            return $this->contactSuccess();
+        }
+
+        $contact = Contact::create($validated);
+
+        $this->notifyAdmin($contact);
+
+        return $this->contactSuccess();
     }
 
-    public function submitReview(Request $request): RedirectResponse
+    public function submitReview(ReviewRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'role' => ['nullable', 'string', 'max:255'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'review' => ['required', 'string', 'max:2000'],
-        ]);
+        if (SpamGuard::isBot($request)) {
+            return $this->reviewSuccess();
+        }
+
+        $validated = $request->validated();
+
+        $lock = 'review:' . md5(mb_strtolower($validated['name']) . '|' . ($validated['email'] ?? '') . '|' . $validated['review']);
+        if (! Cache::add($lock, true, now()->addSeconds(30))) {
+            return $this->reviewSuccess();
+        }
 
         $validated['status'] = 'pending';
 
         Review::create($validated);
 
-        SudamSweetAlert::toast('success', 'Review Submitted Sucessfully!');
+        return $this->reviewSuccess();
+    }
+
+    /**
+     * Email the admin about a new contact message. A mail failure must never
+     * break the visitor's submission — the message is already saved in the DB.
+     */
+    private function notifyAdmin(Contact $contact): void
+    {
+        $adminEmail = "neelaam10@gmail.com";
+
+        if (! $adminEmail) {
+            return;
+        }
+
+        try {
+            Mail::to($adminEmail)->send(new ContactMessageReceived($contact));
+        } catch (\Throwable $e) {
+            Log::error('Contact mail failed: ' . $e->getMessage(), ['contact_id' => $contact->id]);
+        }
+    }
+
+    private function contactSuccess(): RedirectResponse
+    {
+        SudamSweetAlert::toast('success', 'Form Submitted Successfully!');
+
+        return redirect()
+            ->route('contact')
+            ->with('success', 'Thanks for reaching out! We\'ll get back to you soon.');
+    }
+
+    private function reviewSuccess(): RedirectResponse
+    {
+        SudamSweetAlert::toast('success', 'Review Submitted Successfully!');
+
         return redirect()
             ->route('home')
             ->with('review_success', 'Thanks for your review! It\'ll appear on the site once approved by our team.');

@@ -1,4 +1,3 @@
-import './bootstrap';
 import AOS from 'aos';
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -158,7 +158,7 @@
                 @php
                     // No table backs this section yet — still static.
                     $features = [
-                        ['title' => 'Expert Instructors', 'text' => 'Certified trainers who tailor every class to your level.'],
+                        ['title' => 'Expert Instructor', 'text' => 'Certified trainers who tailor every class to your level.'],
                         ['title' => 'Small Class Sizes', 'text' => 'Personal attention in every Zumba and Yoga session.'],
                         ['title' => 'Flexible Schedule', 'text' => 'Morning, evening, and weekend slots that fit your life.'],
                         ['title' => 'Welcoming Space', 'text' => 'A calm, judgement-free studio built for every body.'],
@@ -244,10 +244,21 @@
 
                 <form method="POST" action="{{ route('review.submit') }}" class="mt-6 space-y-5">
                     @csrf
+
+                    {{-- Spam protection: honeypot (hidden from real users) --}}
+                    <div style="position:absolute; left:-9999px;" aria-hidden="true">
+                        <label for="review_website">Website</label>
+                        <input type="text" name="website" id="review_website" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    {{-- Spam protection: time-trap token --}}
+                    <input type="hidden" name="form_token" value="{{ $formToken }}">
+
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Your Name</label>
-                            <input type="text" name="name" value="{{ old('name') }}" placeholder="Your name"
+                            <input type="text" name="name" value="{{ old('name') }}" placeholder="Your name" required minlength="2" maxlength="100"
+                                pattern="^[\p{L}\p{M}][\p{L}\p{M}\s.'’\-]*$" title="Letters only — no numbers" autocomplete="name"
                                 class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
                             @error('name')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -255,7 +266,7 @@
                         </div>
                         <div>
                             <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Role / Membership <span class="font-normal text-brand-ink/40">(optional)</span></label>
-                            <input type="text" name="role" value="{{ old('role') }}" placeholder="e.g. Yoga Member"
+                            <input type="text" name="role" value="{{ old('role') }}" maxlength="100" placeholder="e.g. Yoga Member"
                                 class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">
                             @error('role')
                                 <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
@@ -292,7 +303,7 @@
 
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-brand-ink/70">Your Review</label>
-                        <textarea name="review" rows="4" placeholder="Tell us about your experience at Elite Fitness Studio"
+                        <textarea name="review" rows="4" required minlength="10" maxlength="2000" placeholder="Tell us about your experience at Elite Fitness Studio"
                             class="w-full rounded-xl border border-black/10 px-4 py-3 text-sm text-brand-ink placeholder:text-brand-ink/35 focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20">{{ old('review') }}</textarea>
                         @error('review')
                             <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
